@@ -4,6 +4,41 @@
 
 # Memoria
 
+## 2026-09-15 — Rebanada vertical y contrato de degradación en código
+
+**Qué se hizo**
+
+- El flujo `fixture Ring → Observation → rejilla de ocupación → can_traverse() → veredicto` corre de
+  punta a punta sin credenciales. `python -m rangyuu` reproduce `fixtures/ring/package_delivery.json`
+  e imprime cuatro veredictos: `PROCEED`, `HOLD` y `UNKNOWN` por caducidad.
+- `rangyuu/occupancy.py`: rejilla métrica sobre el plano del suelo con confianza y `observed_at` por
+  celda. La caducidad por TTL devuelve `UNKNOWN`, la última observación gana, `mark_occluded` borra
+  la creencia y las escrituras fuera de rejilla se descartan en vez de recortarse.
+- `rangyuu/policy.py`: `Decision` con `.authorizes` y `Verdict` con razón, celdas, dispositivos,
+  `observed_at`, `checked_at` y `as_dict()`. Semántica fijada: `HOLD` es algo observado que bloquea o
+  contradice; `UNKNOWN` es evidencia ausente, caducada o insuficiente; solo `PROCEED` autoriza.
+- `rangyuu/pipeline.py`: `SpatialContext` une rejilla, homografía y área libre declarada; expone
+  `prime_free`, `ingest_event`, `ingest`, `can_traverse` y `load_events` para fixtures.
+- `rangyuu/ring.py`: `verify_hmac` compara en tiempo constante y rechaza firma vacía, cuerpo alterado
+  y secreto distinto; `observation_from_event` acepta `bounding_box` como lista o como diccionario y
+  devuelve `None` si está malformado, sin inventar ceros.
+- Pruebas partidas por módulo en `tests/`, con una prueba por fila del contrato de degradación más
+  una que verifica que ninguna fila autoriza tránsito. `tests/test_core.py` se eliminó.
+- Verificado con `python -m pytest -q` → `28 passed`. La evidencia repetible queda en
+  [docs/verificacion.md](verificacion.md).
+
+**Qué NO se verificó, y por qué**
+
+- **Nada se probó contra la API real de Ring.** No hay `RING_ACCESS_TOKEN` ni `client_id` en el
+  entorno; todo el flujo corre sobre fixture simulado. → B1, B2, B3.
+- **El error métrico de la homografía.** No hay cuatro correspondencias medidas contra una escena
+  real, así que no existe cifra en centímetros y no debe citarse ninguna. → B8.
+- **La oclusión no se detecta.** `mark_occluded` existe y tiene prueba, pero hoy se declara a mano:
+  nada la deriva del frame. → B8.
+- **La sesión WHEP fuera del navegador** sigue sin escribirse. → B10.
+
+**Dónde quedan los pendientes:** B1, B2, B3, B5, B8, B10 y B11 de [docs/plan.md](plan.md).
+
 ## 2026-09-14 — Producción del video y montaje USB-C
 
 **Qué se hizo**

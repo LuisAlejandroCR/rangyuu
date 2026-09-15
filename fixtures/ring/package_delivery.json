@@ -1,0 +1,8 @@
+[
+  {"device_id": "ring-front-01", "timestamp": "2026-09-15T10:00:00Z", "type": "motion_detected",
+   "data": {"confidence": 0.91, "bounding_box": {"x": 120, "y": 200, "width": 60, "height": 140}}},
+  {"device_id": "ring-front-01", "timestamp": "2026-09-15T10:00:04Z", "type": "package_delivered",
+   "data": {"confidence": 0.88, "bounding_box": {"x": 300, "y": 260, "width": 80, "height": 60}}},
+  {"device_id": "ring-front-01", "timestamp": "2026-09-15T10:00:09Z", "type": "person_detected",
+   "data": {"confidence": 0.34, "bounding_box": {"x": 40, "y": 190, "width": 55, "height": 150}}}
+]

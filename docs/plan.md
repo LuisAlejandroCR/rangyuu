@@ -4,16 +4,11 @@
 
 # Plan — pista Ring
 
-**Última actualización:** 2026-09-14 (alcance: capa espacial general; Ring como infraestructura,
+**Última actualización:** 2026-09-15 (alcance: capa espacial general; Ring como infraestructura,
 iPhone opcional como cámara a bordo, rover digital como consumidor; CCTV excluido)
 **Cierre de submission:** 2026-10-23, 12:00 PM PT · quedan ~5 semanas de trabajo real
 
 ## Abiertos
-
-- [ ] **B0 · Producto y contrato de salida.** Implementar el flujo mínimo
-      `Ring/fixture → Observation → mapa espacial → can-traverse() → rover digital`. El contrato
-      debe devolver `PROCEED`, `HOLD` o `UNKNOWN`, una razón legible y evidencia (`device_id`,
-      timestamp y celdas afectadas). Ningún estado desconocido puede autorizar tránsito.
 
 - [ ] **B1 · Cerrar las cinco incógnitas contra la doc oficial.** `developer.amazon.com/docs/ring`
       no se pudo leer desde el entorno donde se escribió `docs/ring-track.md`.
@@ -40,12 +35,13 @@ iPhone opcional como cámara a bordo, rover digital como consumidor; CCTV exclui
       Ring es la fuente de infraestructura; un video del iPhone puede representar el sensor a bordo;
       el consumidor visible será un rover digital. Hardware físico queda como extensión opcional.
 
-- [ ] **B8 · Calibración y mapa de ocupación.** Homografía al plano del suelo desde cuatro
-      correspondencias medidas, y rejilla 2D con **incertidumbre por celda** alimentada por el
-      `bounding_box` de los eventos.
-      *Criterio:* un objeto en una posición conocida cae dentro de la tolerancia declarada; el error
-      medido queda escrito en `docs/memoria.md` — no "funciona", sino cuántos centímetros a cuántos
-      metros. Las celdas ocluidas salen como **desconocido**, nunca como libre.
+- [ ] **B8 · Calibración medida y oclusión derivada del frame.** La rejilla ya está hecha:
+      `rangyuu/occupancy.py` mantiene confianza, `observed_at` y caducidad por celda desde el
+      `bounding_box`, y las celdas ocluidas salen como desconocido. Falta lo que no se puede escribir
+      sin escena real.
+      *Criterio:* (1) homografía calibrada con cuatro correspondencias **medidas**, con el error
+      escrito en `docs/verificacion.md` en centímetros a una distancia dada — no "funciona"; y (2) la
+      oclusión se **deriva del frame** en vez de declararse a mano con `mark_occluded`.
 
 - [ ] **B10 · Runtime de inferencia local.** Consumir la sesión WHEP desde un proceso propio —no el
       navegador— y correr el modelo en el equipo del sitio.
@@ -61,17 +57,12 @@ iPhone opcional como cámara a bordo, rover digital como consumidor; CCTV exclui
       desde Safari. El iPhone nunca reemplaza la llamada real a Ring y se etiqueta como
       `IPHONE_ONBOARD`.
 
-- [ ] **B9 · Contrato de degradación.** La tabla de `docs/perception.md` §6, en código y con tests.
-      *Criterio:* cada fila tiene su test — cámara offline, celda desconocida en la trayectoria,
-      confianza baja, homografía derivada, evento que contradice el frame. Todas terminan en la
-      acción segura, y ninguna trata *desconocido* como *libre*. Incluye la **caducidad** de
-      `docs/architecture.md` §6: una celda observada hace más de la ventana declarada vuelve a
-      desconocido, y el sistema arranca en el estado seguro, no en el permisivo.
-
-- [ ] **B5 · Verificación de la firma HMAC-SHA256 del webhook.** Se necesita igual para no aceptar
-      eventos falsos, y es el candidato natural al PR upstream de B6.
-      *Criterio:* un evento con firma válida se acepta, uno con firma alterada se rechaza, y ambos
-      casos quedan en tests.
+- [ ] **B5 · Receptor HTTP del webhook.** La mitad criptográfica está hecha: `verify_hmac` compara en
+      tiempo constante y hay pruebas de firma válida, firma vacía, cuerpo alterado y secreto distinto
+      (`tests/test_ring.py`). Falta el receptor HTTP real que reciba el POST de Ring, valide la firma
+      contra el cuerpo crudo y entregue el evento a `pipeline.ingest_event`.
+      *Criterio:* un POST con firma válida ingresa el evento; uno alterado devuelve rechazo sin
+      tocar la rejilla; ambos casos en tests contra el receptor, no contra la función suelta.
 
 - [ ] **B6 · Mini challenge — escoger uno.** Un proyecto gana como máximo un premio de pista y uno de
       mini challenge.
@@ -99,6 +90,17 @@ iPhone opcional como cámara a bordo, rover digital como consumidor; CCTV exclui
 | 10/20 | Margen; enviar antes del 21/10 |
 
 ## Cerrados
+
+- [x] **2026-09-15 — B0 · Producto y contrato de salida.** La rebanada vertical
+      `fixture Ring → Observation → rejilla → can_traverse() → veredicto` corre entera sin
+      credenciales: `python -m rangyuu` imprime `PROCEED`, `HOLD` y `UNKNOWN` por caducidad. El
+      `Verdict` lleva razón legible y evidencia —`device_id`, `observed_at`, `checked_at` y celdas
+      afectadas— y solo `PROCEED` autoriza. Evidencia en [docs/verificacion.md](verificacion.md).
+
+- [x] **2026-09-15 — B9 · Contrato de degradación.** La tabla de `docs/perception.md` §6 está en
+      `rangyuu/policy.py` con una prueba por fila en `tests/test_policy.py`, más una que verifica que
+      **ninguna** fila autoriza tránsito. Incluye la caducidad de `docs/architecture.md` §6 —celda
+      vieja vuelve a desconocido— y el arranque en frío seguro: rejilla vacía responde `UNKNOWN`.
 
 - [x] **2026-09-14 — Frontera de nube y local.** `docs/architecture.md`: tres carriles (crítico en
       el sitio, contexto de nube degradable, asíncrono sin voto), el presupuesto de latencia por
