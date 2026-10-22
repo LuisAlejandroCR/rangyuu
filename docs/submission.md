@@ -23,7 +23,7 @@ Rules read 2026-10-22 at <https://amazonappdev2026.devpost.com/rules>. Deadline 
 | Video < 3 min, public on YouTube/Vimeo | ⏳ | script §5, shot list §6 (shot 5A rehearsed 2026-10-22); draft subtitles `docs/video-subtitles.en.srt`, re-sync after the edit |
 | App survives a browser's idle connection | ✅ fixed 2026-10-22 | the single-threaded server froze under the in-app browser; now threaded, with a regression test |
 | Product feedback per tool | ✅ draft | §3 — confirm the "would build again" answers are yours |
-| Friction log (up to +10 %) | ✅ draft | §4 |
+| Friction log (up to +10 %) | ✅ published | `docs/friction-log.md` on `main`; Devpost takes its URL. Readable by judges only if the repo is public or shared |
 | Submit on Devpost | ⏳ manual | you press Submit |
 | Illustrative scenes (§7) | ⛔ blocked | needs the full ElevenLabs connector (`https://api.elevenlabs.io/v1/mcp`) and per-scene cost approval |
 | GitHub Actions on the recreated repo | ⚠️ never ran | 0 runs ever (`gh api repos/LuisAlejandroCR/rangyuu/actions/runs` → `total_count: 0`) despite push triggers and Actions enabled, 2026-10-22. Likely private-repo minutes or billing. Not required by the rules; local suite is the evidence |

@@ -21,6 +21,23 @@
 
 # Memoria
 
+## 2026-10-22 — Friction log publicado en el repo
+
+**Qué se hizo**
+
+- `docs/friction-log.md` contiene las cuatro fricciones con la Ring API y el Playground de
+  `docs/submission.md` §4, para pegar su URL en el campo de Devpost, que solo acepta enlaces.
+- Cada fila se cotejó contra `docs/verificacion.md` (clip de 1172 frames, `RANGYUU_TOKEN_URL`) y
+  el README (token de ~30 min).
+
+**Qué NO se verificó, y por qué**
+
+- Que el jurado pueda abrir el enlace: el repo era privado el 2026-10-22.
+
+**Dónde quedan los pendientes**
+
+- Visibilidad del repo: `docs/submission.md` §1.
+
 ## 2026-10-22 — Amazon Bedrock en el carril asíncrono (AWS Builder)
 
 **Qué se hizo**
