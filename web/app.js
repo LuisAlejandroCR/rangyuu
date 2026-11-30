@@ -1,6 +1,7 @@
-import { announce, channels, reset as resetHaptics, setEnabled, unlock } from "./haptics.js";
+import { announce, channels, preloadOfflineClips, reset as resetHaptics, setEnabled, unlock } from "./haptics.js";
 import { LANGUAGES, applyStatic, language_, onLanguageChange, override, s, sList, setLanguage, t }
   from "./i18n.js";
+import { repaintGeo } from "./geo.js";
 
 // app.js: trae el dato del proceso local y lo dibuja. No decide nada: el estado y la razón
 // vienen resueltos del núcleo (rangyuu/ui.py). Se distingue de styles.css, que es la identidad
@@ -54,13 +55,26 @@ function paintVerdict(data) {
   lastVerdict = data;
   const verdict = $("verdict");
   verdict.dataset.state = data.state;
+  verdict.dataset.authorizes = String(Boolean(data.authorizes));
   $("verdict-state").textContent = stateWord(data.state);
+  // Una frase por estado, de la tabla de idiomas: dice qué significa el contrato, no lo decide.
+  $("verdict-say").textContent = t(`verdict.${data.state}`);
+  // Confianza de la ruta tal como la manda el núcleo (la celda menos segura); sin dato, no se muestra.
+  const confident = typeof data.confidence === "number";
+  $("verdict-confidence").hidden = !confident;
+  $("verdict-confidence").textContent = confident ? t("now.confidence", Math.round(data.confidence * 100)) : "";
   $("verdict-reason").textContent = s(data.reason || "");
   $("verdict-detail").textContent = sList(data.detail || "");
   // `authorizes` viene resuelto del núcleo: la pantalla lo muestra, no lo deduce del color.
   $("verdict-gate").textContent = data.authorizes ? t("gate.yes") : t("gate.no");
-  $("ahora-stamp").textContent = data.at ? clock(data.at) : t("link.stamp");
+  $("ahora-stamp").textContent = data.at ? t("now.updated", clock(data.at)) : t("link.stamp");
+  $("verdict-contract").textContent = data.decision ? `${t("now.contract", data.decision)} ·` : "";
+  if (data.simulated !== undefined) $("feed-note").hidden = !data.simulated;
+  // Contexto de calles solo con una ubicación verificada del sitio; hoy no hay ninguna, así que se
+  // dice en vez de dibujar un lugar inventado. El plano interior sigue siendo la única fuente de ruta.
+  if ("location" in data) $("geo-note").hidden = Boolean(data.location);
   if (data.cells) drawMap($("map-now"), data.cells, data.route || []);
+  paintRouteStatus(data);
   announce(data.state, { cue: data.cue });
 }
 
@@ -70,8 +84,28 @@ function paintVerdict(data) {
  * razón en letra chica, así que seguía autorizando sobre un dato que ya no tenía. Esto nunca
  * asciende nada: solo retira la autorización, igual que ya hacía la pantalla de caminata. */
 function paintLinkLost() {
-  paintVerdict({ state: "SIN CERTEZA", reason: t("link.reason"),
-                 detail: t("link.detail"), authorizes: false, cue: "linkLost" });
+  paintVerdict({ state: "SIN CERTEZA", reason: t("link.reason"), decision: "UNKNOWN",
+                 detail: t("link.detail"), authorizes: false, cue: "linkLost", linkLost: true });
+}
+
+/** El mapa acompaña a la decisión, no la repite ni la contradice. La ruta se dibuja como
+ * autorizada solo si el núcleo dijo `authorizes`; sin enlace, el mapa queda como lo último
+ * que se supo, atenuado y rotulado. La edad es la de la celda más vieja de la ruta, tal como
+ * vino del núcleo: acá no se decide nada con ella. */
+function routeAge(data) {
+  const onRoute = new Set((data.route || []).map(String));
+  const ages = (data.cells || []).filter((c) => onRoute.has(String(c.cell))).map((c) => c.age_s);
+  return ages.length ? Math.max(...ages) : null;
+}
+
+function paintRouteStatus(data) {
+  const card = $("map-card");
+  card.dataset.authorizes = String(Boolean(data.authorizes));
+  card.toggleAttribute("data-link-lost", Boolean(data.linkLost));
+  const age = routeAge(data);
+  const aged = age === null ? "" : ` · ${t("route.age", age)}`;
+  $("route-status").textContent = data.linkLost ? t("route.lost")
+    : (data.authorizes ? t("route.yes") : t("route.no")) + aged;
 }
 
 // --- mapa ---------------------------------------------------------------------
@@ -84,7 +118,7 @@ function drawMap(svg, cells, route) {
   if (!all.length) {
     svg.setAttribute("viewBox", "0 0 100 40");
     svg.style.aspectRatio = "100 / 40";
-    svg.style.setProperty("--map-ar", 100 / 40);
+    svg.closest(".map-card").style.setProperty("--map-ar", 100 / 40);
     svg.innerHTML = `<text x="50" y="23" class="empty-label" text-anchor="middle">${t("now.noObservations")}</text>`;
     return;
   }
@@ -97,7 +131,8 @@ function drawMap(svg, cells, route) {
   const box = [width * size, height * size];
   svg.setAttribute("viewBox", `0 0 ${box[0]} ${box[1]}`);
   svg.style.aspectRatio = `${box[0]} / ${box[1]}`;
-  svg.style.setProperty("--map-ar", box[0] / box[1]);
+  // En la tarjeta, no solo en el SVG: leyenda, estado y minimapa toman el mismo ancho que el plano.
+  svg.closest(".map-card").style.setProperty("--map-ar", box[0] / box[1]);
   const px = (cx) => (cx - minX) * size, py = (cy) => (maxY - cy) * size;
 
   const parts = cells.map((c) =>
@@ -106,8 +141,24 @@ function drawMap(svg, cells, route) {
     `data-state="${c.state}" data-confidence="${c.confidence}" data-source="${c.source}">` +
     `<title>${cellWord(c.state)}</title></rect>`);
 
-  parts.push(...route.map((c) =>
-    `<rect class="route" x="${px(c[0]) + 1}" y="${py(c[1]) + 1}" width="${size - 2}" height="${size - 2}" rx="1.5"/>`));
+  // El estado no se dice solo con color: ocupado lleva una cruz, sin datos un círculo hueco.
+  parts.push(...cells.filter((c) => c.state !== "FREE").map((c) => {
+    const x = px(c.cell[0]), y = py(c.cell[1]);
+    return c.state === "OCCUPIED"
+      ? `<path class="mark" d="M${x + 3} ${y + 3}L${x + 7} ${y + 7}M${x + 7} ${y + 3}L${x + 3} ${y + 7}"/>`
+      : `<circle class="mark" cx="${x + 5}" cy="${y + 5}" r="1.6"/>`;
+  }));
+
+  // La ruta es una línea por el centro de sus celdas, con un punto de salida y un cuadrado de
+  // llegada. Mismas celdas que manda el núcleo: solo cambia cómo se dibujan.
+  if (route.length) {
+    const at = (c) => [px(c[0]) + size / 2, py(c[1]) + size / 2];
+    const points = route.map((c) => at(c).join(",")).join(" ");
+    const [sx, sy] = at(route[0]), [ex, ey] = at(route[route.length - 1]);
+    parts.push(`<polyline class="route" points="${points}"/>`,
+               `<circle class="route-start" cx="${sx}" cy="${sy}" r=".9"/>`,
+               `<rect class="route-end" x="${ex - .9}" y="${ey - .9}" width="1.8" height="1.8" rx=".3"/>`);
+  }
 
   svg.innerHTML = parts.join("");
 }
@@ -153,6 +204,14 @@ async function loadSources() {
   paintSources(lastSources);
 }
 
+// Con el suelo simulado de serve.py, la cámara Ring no está "conectada": lo que llega es el
+// sustituto. Se dice igual que el aviso de Ahora, porque lo declara el servidor (`simulated`).
+function sourceStatus(source, simulated) {
+  if (simulated && source.key === "ring" && source.active)
+    return `<span class="status sim">${t("system.simulatedFeed")}</span>`;
+  return `<span class="status ${source.active ? "" : "off"}">${source.active ? t("source.on") : t("source.off")}</span>`;
+}
+
 function paintSources(data) {
   const yes = (ok) => `<span class="${ok ? "good" : "bad"}">${ok ? t("system.available") : t("system.unavailable")}</span>`;
   $("fuentes-stamp").textContent = clock(data.at);
@@ -161,7 +220,7 @@ function paintSources(data) {
       <span><span class="label">${s(source.label)}</span>
         <span class="kind">${s(source.note) || sourceWord(source.kind)}${source.age_s !== null ? ` · ${t("source.ago", source.age_s)}` : ""}</span>
       </span>
-      <span><span class="status ${source.active ? "" : "off"}">${source.active ? t("source.on") : t("source.off")}</span>
+      <span>${sourceStatus(source, data.simulated)}
         <span class="chevron">›</span></span>
     </li>`).join("");
 
@@ -185,7 +244,7 @@ function paintSources(data) {
   $("haptics").innerHTML = `<h2>${t("system.haptics")}</h2>
     <div class="row"><span>${t("system.vibrate")}</span>${yes(h.vibrate)}</div>
     <div class="row"><span>${t("system.tone")}</span>${yes(h.tone)}</div>
-    <div class="row"><span>${t("system.speech")}</span>${yes(h.speech)}</div>` +
+    <div class="row"><span>${t("system.voice")}</span>${yes(h.voice)}</div>` +
     (h.vibrate ? "" : `<div class="row"><span>${t("system.noVibration")}</span><span></span></div>`) +
     `<div class="row"><span>${t("system.alerts")}</span><span><button class="ghost" id="haptics-toggle">${t("system.test")}</button></span></div>`;
   $("haptics-toggle").addEventListener("click", () => {
@@ -372,15 +431,26 @@ function paintLanguageControl() {
     Object.entries(LANGUAGES).map(([code, name]) =>
       `<option value="${code}">${name}</option>`).join("");
   select.value = current;
+  // El mismo control, a mano en la cabecera: un botón por idioma de pantalla.
+  $("lang-switch").innerHTML = Object.keys(LANGUAGES).map((code) =>
+    `<button data-lang="${code}" aria-pressed="${language_() === code}" lang="${code}" ` +
+    `title="${LANGUAGES[code]}">${code.toUpperCase()}</button>`).join("");
 }
+
+$("lang-switch").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-lang]");
+  if (button) setLanguage(button.dataset.lang);
+});
 
 $("language").addEventListener("change", (event) => setLanguage(event.target.value || null));
 
 onLanguageChange(() => {
+  preloadOfflineClips();
   applyStatic();
   paintLanguageControl();
   paintPoints();
   if (lastVerdict) paintVerdict(lastVerdict);
+  repaintGeo();
   if (lastWalk) paintWalk(lastWalk); else applyStatic($("walk"));
   setWalkStamp(walkStampKey);
   paintZones(lastZones);
@@ -408,6 +478,19 @@ setInterval(() => {
   if (active && active.dataset.screen !== "caminata") refresh(active.dataset.screen);
 }, 2000);
 
+// La barra de abajo es fija: el cuerpo reserva lo que ocupa de verdad, medido y no adivinado,
+// porque su alto cambia con el safe area.
+function reserveTabsRoom() {
+  // En escritorio la barra vive en la cabecera y no tapa nada: no hay que reservarle lugar.
+  const fixed = getComputedStyle($("tabs")).position === "fixed";
+  const room = fixed ? window.innerHeight - $("tabs").getBoundingClientRect().top : 0;
+  document.documentElement.style.setProperty("--tabs-room", `${Math.max(0, Math.ceil(room))}px`);
+}
+window.addEventListener("resize", reserveTabsRoom);
+if ("ResizeObserver" in window) new ResizeObserver(reserveTabsRoom).observe($("tabs"));
+reserveTabsRoom();
+
+preloadOfflineClips();
 applyStatic();
 paintLanguageControl();
 paintPoints();

@@ -1,130 +1,250 @@
-/* styles.css: lenguaje visual de la app Ring — fondo claro, tarjetas blancas con secciones
-   agrupadas, azul de acento y "Online" en verde — para que integrarla sea trivial del lado de
-   ellos. Lo que NO se copia es el centro: ahí va el mapa y la decisión, no una cuadrícula de
-   cámaras. Se distingue de index.html (estructura) y de app.js (dato). */
+/* styles.css: lenguaje visual de Rangyuu, tomado del diseño de Lovable (2026-10-22): fondo crema,
+   tarjetas cálidas con borde fino, acento verde azulado y el estado tiñendo la tarjeta de la
+   decisión. El centro sigue siendo el plano y la decisión del núcleo, nunca una vista inventada.
+   Se distingue de index.html (estructura) y de app.js (dato). */
 
 :root {
-  --ink: #273139;
-  --ink-2: #59656e;
-  /* Medido el 2026-09-16: el gris anterior (#89949b) daba 3,11:1 sobre blanco y 2,91:1 sobre
-     --ground, lejos del 4,5:1 de WCAG AA en los 10–13 px en que se usa. Este da 5,13:1 sobre
-     blanco y 4,80:1 sobre --ground, que es el peor de los dos fondos donde aparece. */
-  --ink-3: #656f77;
-  --ground: #f4f8fa;
-  --card: #ffffff;
-  --line: #e4ebef;
+  /* Contraste medido el 2026-10-22 (WCAG): --ink 14,3:1 sobre --ground, --ink-2 6,8:1,
+     --ink-3 5,6:1; --blue-ink 6,3:1 sobre --card y 5,5:1 sobre --blue-soft. */
+  --ink: #2b211b;
+  --ink-2: #5f534a;
+  --ink-3: #6b5f56;
+  --ground: #fbf3ea;
+  --card: #fffcf8;
+  --line: #eadfd2;
+  --well: #f8eee3;          /* el fondo del plano, un tono más hondo que la tarjeta */
+  --strip: #efe5d8;         /* la franja del aviso de feed simulado */
 
-  /* Un solo cian de acción en dos densidades: el claro pinta (relleno, trazo, halo) y el oscuro
-     escribe. Texto blanco sobre #0aa7e8 daba 2,73:1; sobre --blue-ink da 5,29:1, y la pestaña
-     activa —cián sobre --blue-soft, el peor caso— pasa de 2,57:1 a 4,82:1. */
-  --blue: #0aa7e8;
-  --blue-ink: #0a7499;
-  --blue-soft: #e7f7fd;
-  --online: #1f7a39;        /* el verde de "Conectado", a 5,38:1 */
+  /* Un verde azulado de acción en dos densidades: el claro pinta, el oscuro escribe. Blanco
+     sobre --blue da 4,95:1. */
+  --blue: #0e7c86;
+  --blue-ink: #0b6872;
+  --blue-soft: #d3f1f4;
+  --online: #17633a;
 
-  --avanza: #1a7a42;
-  --cuidado: #9a5c00;
-  --para: #c8372d;
-  --incierto: #4a6fa5;
+  /* Texto de estado sobre su tinte: 6,3 · 5,4 · 5,4 · 6,7 :1. */
+  --avanza: #17633a;
+  --cuidado: #8a5300;
+  --para: #b3261e;
+  --incierto: #4a4f66;
 
-  --free: #dff0e4;
-  --occupied: #f0bdb7;      /* la celda que explica un PARA no puede ser el rosa más pálido */
-  --unknown: #e2e6ec;
-  --route: #0aa7e8;
-  /* Translúcido a propósito: con relleno opaco la ruta tapaba justo la celda ocupada que
-     sostiene la decisión, y el mapa dejaba de ser evidencia de nada. */
-  --route-soft: rgba(10, 167, 232, .12);
-  --radius: 24px;
+  --free: #fffcf8;
+  --occupied: #fde4e1;
+  --unknown: #e7e9f3;
+  --route: #1597a0;         /* 3,4:1 contra la tarjeta, sobre el mínimo de 3:1 de un trazo */
+  --route-no: #b3261e;
+  --radius: 22px;
   --tap: 44px;              /* el mínimo que un pulgar acierta sin apuntar */
-  --shadow: 0 10px 32px rgba(27, 54, 68, .055);
+  --shadow: 0 6px 22px rgba(74, 52, 36, .06);
+  --sans: "Manrope", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
 /* El estado tiñe la tarjeta entera, no solo la palabra: a un metro de distancia el color del
    riel y del halo se leen antes que el texto. Un tono por estado, ninguno de más. */
-.verdict, .walk, [data-state] { --tone: var(--incierto); --tone-soft: #eaeff7; }
-[data-state="AVANZA"] { --tone: var(--avanza); --tone-soft: #e4f3ea; }
-[data-state="CUIDADO"] { --tone: var(--cuidado); --tone-soft: #fbf0dc; }
-[data-state="PARA"] { --tone: var(--para); --tone-soft: #fbe8e6; }
+.verdict, .walk, [data-state] { --tone: var(--incierto); --tone-soft: #e7e9f3; --tone-line: #aab0c8; }
+[data-state="AVANZA"] { --tone: var(--avanza); --tone-soft: #dcf4e3; --tone-line: #8fcfa4; }
+[data-state="CUIDADO"] { --tone: var(--cuidado); --tone-soft: #fcebc6; --tone-line: #e3bc6a; }
+[data-state="PARA"] { --tone: var(--para); --tone-soft: #fde4e1; --tone-line: #eba6a0; }
 
 * { box-sizing: border-box; }
+/* `hidden` siempre gana: una regla con `display` propio (como .geo-empty) lo pisaba y el texto de
+   estado vacío quedaba encima de las teselas. */
+[hidden] { display: none !important; }
 
+/* Lo enfocado con teclado o llevado a la vista tampoco queda debajo de la barra. */
+html { scroll-padding-bottom: calc(var(--tabs-room, 5.25rem) + 1rem); }
 body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
-  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  font: 16px/1.45 var(--sans);
+  /* Lo que la barra fija ocupa de verdad, safe area incluida (`--tabs-room`, lo mide app.js),
+     más aire: así el final de la última tarjeta nunca queda debajo de la barra. */
+  padding-bottom: calc(var(--tabs-room, calc(5.25rem + env(safe-area-inset-bottom))) + 1rem);
   -webkit-font-smoothing: antialiased;
 }
 
 .icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-.screen { padding: 1rem 1rem 2rem; max-width: 44rem; margin: 0 auto; }
+.screen { padding: 1rem 1rem 2rem; max-width: 72rem; margin: 0 auto; }
+[data-screen="caminata"], [data-screen="sistema"] { max-width: 44rem; }
 
-/* Ring deja respirar el título: marca pequeña, una página grande, fecha secundaria. */
-.bar {
-  padding: .35rem .15rem 1rem; margin-bottom: .25rem;
+/* --- cabecera común: marca, destinos (en escritorio) e idioma --- */
+
+/* Cabecera estática y sin `backdrop-filter`, a propósito: un filtro o un `sticky` con filtro la
+   vuelve el bloque contenedor de la barra `fixed` que lleva adentro, y en el teléfono esa barra
+   dejaba de ir al pie de la pantalla para pegarse a la cabecera. */
+.topbar { display: flex; align-items: center; gap: 1.5rem; padding: .7rem 1rem; background: var(--ground); }
+.brand { display: inline-flex; align-items: center; gap: .55rem; font-weight: 750; font-size: 1.0625rem; color: var(--ink); letter-spacing: -.01em; }
+.brand-mark {
+  display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+  background: var(--blue); color: #fff; font-size: .875rem; font-weight: 750;
 }
-.brand { display: block; color: var(--blue); font-size: .8125rem; font-weight: 700; letter-spacing: .06em; }
-.bar > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-.bar h1 { font-size: 1.75rem; font-weight: 650; letter-spacing: -.035em; margin: .05rem 0 0; }
-.stamp { color: var(--ink-3); font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lang-switch { margin-left: auto; display: inline-flex; gap: .2rem; padding: .2rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.lang-switch button { min-width: var(--tap); min-height: 2.4rem; padding: 0 .55rem; border-radius: 11px; background: none; color: var(--ink-2); font-size: .75rem; font-weight: 700; letter-spacing: .04em; }
+.lang-switch button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.feed-note {
+  margin: 0; padding: .45rem 1rem; background: var(--strip); color: var(--ink-2);
+  font-size: .75rem; line-height: 1.35; text-align: center;
+}
 
-/* --- el estado: lo único grande, porque es la razón de ser de la app --- */
+/* Las pantallas secundarias conservan su título pequeño y su sello de estado. */
+.bar { padding: .35rem .15rem .75rem; }
+.bar > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.bar h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.03em; margin: 0; }
+.stamp { color: var(--ink-3); font-size: .75rem; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* --- Ahora: decisión, plano y calles. En el teléfono, una columna en ese orden; en escritorio,
+   decisión y calles a la izquierda, plano a la derecha. --- */
+
+/* `minmax(0, 1fr)`: sin él la columna crece hasta el ancho mínimo del contenido y, a 280 px,
+   la pantalla entera se desplazaba de lado. */
+.now-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: "decision" "plan" "street"; }
+.verdict { grid-area: decision; }
+.map-card { grid-area: plan; }
+.geo-card { grid-area: street; }
+@media (min-width: 60rem) {
+  .now-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "decision plan" "street plan"; align-items: start; }
+}
+
+/* --- la decisión: lo único grande, y la tarjeta entera teñida por el estado --- */
 
 .verdict {
-  position: relative; overflow: hidden; background: var(--card); border-radius: var(--radius);
-  padding: 1.5rem 1.35rem 1.4rem; margin-bottom: 1rem; box-shadow: var(--shadow);
-  /* Sin transición, a propósito: con un fundido de 0,25 s el riel se quedaba verde un cuarto de
-     segundo después de que la palabra ya dijera PARA. Una señal de frenar no se desvanece. */
-  border-left: 6px solid var(--tone);
+  position: relative; background: var(--tone-soft); border: 1px solid var(--tone-line);
+  border-radius: var(--radius); padding: 1.35rem 1.4rem 1.2rem;
+  /* Sin transición, a propósito: con un fundido de 0,25 s la tarjeta se quedaba verde un cuarto
+     de segundo después de que la palabra ya dijera PARA. Una señal de frenar no se desvanece. */
 }
-.verdict::after {
-  content: ""; position: absolute; width: 8rem; height: 8rem; right: -3.25rem; top: -3.75rem;
-  border-radius: 50%; background: var(--tone-soft);
+.eyebrow { display: block; color: var(--tone); font-size: .6875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: .6rem; }
+/* En pantallas muy angostas la palabra baja debajo del icono antes que desbordar la tarjeta. */
+.verdict-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; }
+/* La forma del icono también cambia con el estado: círculo, rombo, cuadrado, círculo punteado.
+   Así el estado se lee sin color. */
+.verdict-icon {
+  flex: none; display: inline-grid; place-items: center; width: 3.1rem; height: 3.1rem;
+  border-radius: 50%; background: var(--card); color: var(--tone); font-size: 1.35rem; font-weight: 700;
 }
-.eyebrow { display: block; color: var(--blue-ink); font-size: .6875rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; margin-bottom: .55rem; }
+.verdict-icon::before { content: "?"; }
+[data-state="AVANZA"] .verdict-icon::before { content: "✓"; }
+[data-state="CUIDADO"] .verdict-icon { border-radius: 8px; transform: rotate(45deg) scale(.86); }
+[data-state="CUIDADO"] .verdict-icon::before { content: "!"; transform: rotate(-45deg); }
+[data-state="PARA"] .verdict-icon { border-radius: 10px; }
+[data-state="PARA"] .verdict-icon::before { content: "✕"; }
+[data-state="SIN CERTEZA"] .verdict-icon { border: 2px dashed var(--tone-line); }
 .verdict-state {
-  display: block; position: relative; z-index: 1; font-size: clamp(2.4rem, 12vw, 3.5rem); font-weight: 720;
-  letter-spacing: -.055em; line-height: .98; color: var(--tone);
+  display: block; min-width: 0; font-family: var(--mono); font-size: clamp(1.6rem, 8vw, 3rem); font-weight: 800;
+  letter-spacing: -.02em; line-height: 1; color: var(--tone);
 }
-.verdict-reason { display: block; margin-top: .65rem; font-size: 1.0625rem; font-weight: 520; color: var(--ink-2); }
-.verdict-detail { display: block; margin-top: .3rem; font-size: .875rem; line-height: 1.35; color: var(--ink-3); }
-
+.verdict-say { margin: .9rem 0 0; font-size: 1.0625rem; font-weight: 600; color: var(--ink); }
+.verdict-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
 /* El bit que de verdad importa —autoriza o no— sale del propio contrato (`authorizes`), no de
-   una lectura del color: cuatro estados colapsan en la única pregunta que se hace quien camina. */
-.verdict-gate {
-  position: relative; z-index: 1; display: inline-flex; align-items: center; gap: .4rem;
-  margin-top: 1rem; padding: .4rem .8rem .4rem .65rem; border-radius: 999px;
-  background: var(--tone-soft); color: var(--tone); font-size: .8125rem; font-weight: 650;
+   una lectura del color: cuatro estados colapsan en la única pregunta que se hace quien avanza. */
+.verdict-gate, .verdict-confidence {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .8rem; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line); font-size: .8125rem; font-weight: 650;
 }
-.verdict-gate::before {
-  content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor;
-}
+.verdict-gate { color: var(--para); }
+.verdict-gate::before { content: "✕"; }
+.verdict[data-authorizes="true"] .verdict-gate { color: var(--avanza); }
+.verdict[data-authorizes="true"] .verdict-gate::before { content: "✓"; }
+.verdict-confidence { font-family: var(--mono); color: var(--ink); font-weight: 600; }
+.verdict-why { display: grid; gap: .2rem; margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--tone-line); }
+.why-label { color: var(--ink-2); font-size: .6875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.verdict-reason { font-size: .9375rem; color: var(--ink); }
+.verdict-reason::first-letter { text-transform: uppercase; }
+.verdict-detail { font-size: .875rem; line-height: 1.35; color: var(--ink-2); }
+.verdict-detail:empty { display: none; }
+.verdict-foot { margin-top: .35rem; color: var(--ink-2); font-family: var(--mono); font-size: .75rem; }
+.verdict-foot .stamp { color: inherit; }
 
 /* --- mapa --- */
 
-.map-card { background: var(--card); border-radius: var(--radius); padding: .95rem; box-shadow: var(--shadow); }
-.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .15rem .2rem .35rem; font-size: .875rem; font-weight: 620; }
+.map-card, .geo-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.2rem; box-shadow: var(--shadow); }
+.section-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: 0 .2rem .6rem; }
+.section-heading h2 { margin: 0; font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; }
+.section-heading .text-action { margin-left: auto; }
+/* "Ruta no autorizada" arriba, a la vista: el trazo rojo discontinuo se explica de inmediato. */
+.route-pill {
+  display: none; padding: .25rem .65rem; border-radius: 999px; background: var(--occupied);
+  color: var(--para); font-size: .75rem; font-weight: 650; white-space: nowrap;
+}
+.route-pill::before { content: "— "; }
+.map-card[data-authorizes="false"] .route-pill { display: inline-block; }
 .section-meta { color: var(--ink-3); font-size: .6875rem; font-weight: 500; }
 .text-action {
-  border: 0; background: none; color: var(--blue-ink); font-size: .8125rem; font-weight: 620;
-  min-height: var(--tap); padding: 0 .2rem; margin: -.5rem -.2rem;
+  border: 0; background: none; color: var(--blue-ink); font-size: .875rem; font-weight: 650;
+  min-height: var(--tap); padding: 0 .3rem; margin: -.5rem -.3rem;
 }
 /* El mapa es evidencia de la decisión, no la decisión: se le pone techo para que el estado y el
-   plano entren juntos en una pantalla de teléfono en vez de empujarse fuera de cuadro.
-   `--map-ar` lo escribe drawMap junto al aspect-ratio, y sirve para que el techo de alto recorte
-   también el ancho: sin eso la tarjeta quedaba con dos franjas vacías a los lados. */
+   plano entren juntos en una pantalla de teléfono en vez de empujarse fuera de cuadro. */
 .map {
   display: block; width: 100%; height: auto; margin-inline: auto;
-  max-height: 46vh; max-width: calc(46vh * var(--map-ar, 1));
-  background: #f8fbfc; border-radius: 17px; padding: .65rem;
+  max-height: 52vh; max-width: calc(52vh * var(--map-ar, 1));
+  background: var(--well); border-radius: 18px; padding: .75rem;
 }
-.map rect.cell { stroke: var(--card); stroke-width: .5; }
+/* Trazos en píxeles, no en unidades del plano: con seis celdas grandes o veinte chicas la ruta y
+   las marcas miden lo mismo en pantalla. */
+.map rect.cell, .map .route, .map .mark { vector-effect: non-scaling-stroke; }
+.map rect.cell { stroke: #e3d6c8; stroke-width: 1.5px; rx: 1.2; }
 .map rect.free { fill: var(--free); }
-.map rect.occupied { fill: var(--occupied); }
-.map rect.unknown { fill: var(--unknown); }
-.map rect.route { fill: var(--route-soft); stroke: var(--route); stroke-width: .9; }
-.map .empty-label { fill: var(--ink-3); font-size: 5px; }
+.map rect.occupied { fill: var(--occupied); stroke: #eba6a0; }
+.map rect.unknown { fill: var(--unknown); stroke: #aab0c8; stroke-dasharray: 1 .8; }
+.map .route { fill: none; stroke: var(--route); stroke-width: 5px; stroke-linecap: round; stroke-linejoin: round; }
+.map .route-start, .map .route-end { fill: var(--blue-ink); }
+/* Marcas y ruta no capturan el toque: el detalle es de la celda que está debajo. */
+.map .mark, .map .route, .map .route-start, .map .route-end { pointer-events: none; }
+.map .mark { fill: none; stroke: var(--ink-2); stroke-width: 2px; stroke-linecap: round; }
+.map path.mark { stroke-width: 3px; }
+.map path.mark { stroke: var(--para); }
+/* Ruta sin autorización: roja y discontinua, para que nunca se lea como camino abierto. */
+.map-card[data-authorizes="false"] .map .route { stroke: var(--route-no); stroke-dasharray: 10 7; stroke-linecap: butt; }
+.map-card[data-authorizes="false"] .map .route-start,
+.map-card[data-authorizes="false"] .map .route-end { fill: var(--route-no); }
+/* Sin enlace: el mapa es lo último que se supo, no el presente. */
+.map-card[data-link-lost] .map { opacity: .55; }
+/* --- alrededores: tarjeta secundaria, más callada que el plano. El diálogo ampliado se abre
+   encima y el plano sigue detrás, intacto. --- */
+.geo-card { padding: 0; overflow: hidden; }
+.geo-card-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .55rem 1.1rem; }
+.geo-mini-label { margin: 0; color: var(--ink-2); font-size: .8125rem; line-height: 1.3; }
+.geo-expand { display: inline-flex; flex: none; align-items: center; gap: .35rem; margin: 0 -.3rem 0 0; white-space: nowrap; }
+.geo-expand svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.geo-mini-map { position: relative; height: 8.5rem; overflow: hidden; background: var(--strip); border-block: 1px solid var(--line); }
+.geo-mini-tiles { position: absolute; inset: 0; }
+.geo-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 1.5rem; text-align: center; color: var(--ink-2); font-size: .8125rem; line-height: 1.4; }
+.geo-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .6rem 1.1rem .7rem; }
+.pill-button { background: var(--card); color: var(--ink); border: 1px solid var(--line); padding: .5rem .95rem; font-size: .8125rem; font-weight: 650; }
+.geo-card .geo-status { padding: 0 1.1rem .8rem; margin: 0; }
+.geo-close {
+  display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); color: var(--blue-ink); cursor: pointer;
+}
+.geo-close svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+button:focus-visible, .geo-attribution a:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 3px solid var(--blue-ink); outline-offset: 2px;
+}
+.geo-dialog {
+  width: min(40rem, calc(100vw - 2rem)); max-height: min(44rem, calc(100vh - 2rem)); padding: 1rem 1.1rem 1.1rem;
+  border: 0; border-radius: var(--radius); background: var(--card); color: var(--ink); box-shadow: var(--shadow);
+}
+.geo-dialog::backdrop { background: rgba(43, 33, 27, .45); }
+.geo-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .5rem; }
+.geo-dialog-head h2 { margin: 0; font-size: 1.0625rem; }
+.geo-note, .geo-status, .geo-source { margin: 0 .2rem .6rem; color: var(--ink-2); font-size: .8125rem; line-height: 1.4; }
+.geo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin: 0 0 .7rem; }
+.geo-source:empty { display: none; }
+.geo-map { position: relative; overflow: hidden; height: min(22rem, 50vh); border-radius: 14px; background: var(--ground); }
+.geo-tile { position: absolute; width: 256px; height: 256px; }
+.geo-spot {
+  position: absolute; width: 5.5rem; height: 5.5rem; transform: translate(-50%, -50%); border-radius: 50%;
+  background: rgba(14, 124, 134, .18); border: 2px solid var(--blue-ink); pointer-events: none;
+}
+.geo-mini-tiles .geo-spot { width: 2.6rem; height: 2.6rem; }
+.geo-attribution { margin: .45rem .2rem 0; text-align: right; color: var(--ink-2); font-size: .75rem; }
+.geo-mini-attribution { margin: 0 0 0 auto; font-size: .75rem; line-height: 1.3; }
+.geo-attribution a { color: var(--blue-ink); }
+.route-status { margin: .45rem .2rem 0; color: var(--ink-2); font-size: .8125rem; font-weight: 600; }
+.map .empty-label { fill: var(--ink-2); font-size: 4px; }
 
 /* Las zonas salen del SVG: ahí su texto escalaba con la rejilla —2,6 unidades de un viewBox de 40
    son ~20 px en un mapa de 4 celdas y 4 px en uno de 20— y se desbordaba de la tarjeta. */
@@ -133,16 +253,23 @@ body {
   display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .6rem; border-radius: 999px;
   background: var(--ground); color: var(--ink-2); font-size: .75rem; font-weight: 550;
 }
-.zone-chips li.risky { background: #fbf0dc; color: var(--cuidado); }
+.zone-chips li.risky { background: #fcebc6; color: var(--cuidado); }
 
-.legend { display: flex; justify-content: space-between; gap: .45rem; flex-wrap: nowrap; list-style: none; padding: 0;
-          margin: .8rem .2rem .1rem; color: var(--ink-3); font-size: .75rem; }
-.legend li { display: flex; align-items: center; gap: .4rem; }
-.swatch { width: .65rem; height: .65rem; border-radius: 50%; display: inline-block; border: 1px solid var(--line); }
+/* Cinco entradas, enteras: si no caben en una fila pasan a la siguiente sin partirse. La ruta no
+   autorizada tiene su propia muestra, igual al trazo del mapa. */
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; list-style: none; padding: 0 .2rem;
+          margin: .7rem 0 .1rem; color: var(--ink-2); font-size: .8125rem; }
+.legend li { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.swatch { position: relative; display: inline-block; width: .85rem; height: .85rem; border-radius: 3px; border: 1px solid #d8c9b9; }
 .swatch.free { background: var(--free); }
-.swatch.occupied { background: var(--occupied); }
-.swatch.unknown { background: var(--unknown); }
-.swatch.route { background: none; border: 2px solid var(--route); }
+.swatch.occupied { background: var(--occupied); border-color: #eba6a0; }
+.swatch.unknown { background: var(--unknown); border-color: #aab0c8; }
+.swatch.occupied::after { content: "×"; position: absolute; inset: -.28rem 0 0; text-align: center; font-size: .75rem; color: var(--para); }
+.swatch.unknown::after { content: ""; position: absolute; inset: .2rem; border: 1px solid var(--ink-2); border-radius: 50%; }
+.swatch.route, .swatch.route-no { width: 1.4rem; height: 0; border: 0; border-top: 3px solid var(--route); border-radius: 2px; }
+/* Rayada con un degradado y no con `border: dashed`: en una muestra tan corta Chrome dibuja trazos
+   tan largos que la línea se leía continua. */
+.swatch.route-no { border-top: 0; height: 3px; background: repeating-linear-gradient(90deg, var(--route-no) 0 5px, transparent 5px 9px); }
 
 /* --- caminata --- */
 
@@ -195,6 +322,8 @@ video, canvas { width: 1px; height: 1px; opacity: 0; position: absolute; }
 .sources .kind, .zones .meta { display: block; color: var(--ink-3); font-size: .8125rem; margin-top: .1rem; }
 .status { font-size: .8125rem; color: var(--online); font-weight: 500; }
 .status.off { color: var(--para); }
+.status.sim { color: var(--ink); }
+.status.sim::before { content: "● "; color: var(--ink-3); }
 .chevron { color: var(--ink-3); font-size: 1.1rem; line-height: 1; }
 
 .panel { background: var(--card); border-radius: var(--radius); padding: .35rem 1.1rem; margin-bottom: 1rem; font-size: .875rem; box-shadow: var(--shadow); }
@@ -221,7 +350,7 @@ video, canvas { width: 1px; height: 1px; opacity: 0; position: absolute; }
 .good { color: var(--online); }
 
 .decisions li { display: grid; gap: .15rem; }
-.decisions .state { font-weight: 600; font-size: .9375rem; color: var(--incierto); }
+.decisions .state { font-family: var(--mono); font-weight: 700; font-size: .9375rem; color: var(--incierto); }
 .decisions .state[data-state="AVANZA"] { color: var(--avanza); }
 .decisions .state[data-state="CUIDADO"] { color: var(--cuidado); }
 .decisions .state[data-state="PARA"] { color: var(--para); }
@@ -270,12 +399,12 @@ button { font: inherit; border-radius: 999px; border: 1px solid transparent; cur
 .walking .stop { background: var(--para); color: #fff; border-color: transparent; }
 .ghost { background: var(--blue-soft); color: var(--blue-ink); border-color: transparent; padding: .75rem 1rem; width: 100%; font-weight: 620; }
 
-/* --- navegación inferior, estilo iOS --- */
+/* --- destinos: barra fija abajo en el teléfono, pestañas en la cabecera en escritorio --- */
 
 .tabs {
   position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: flex;
-  background: rgba(255, 255, 255, .96); backdrop-filter: blur(18px);
-  border-top: 1px solid rgba(215, 225, 230, .8); padding: .35rem .35rem env(safe-area-inset-bottom);
+  background: rgba(255, 252, 248, .96); backdrop-filter: blur(18px);
+  border-top: 1px solid var(--line); padding: .35rem .35rem env(safe-area-inset-bottom);
 }
 .tabs button {
   flex: 1; background: none; border: none; color: var(--ink-3); min-height: var(--tap);
@@ -284,12 +413,15 @@ button { font: inherit; border-radius: 999px; border: 1px solid transparent; cur
 .tabs button svg { display: block; width: 1.35rem; height: 1.35rem; margin: 0 auto .15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabs button:first-child svg { fill: currentColor; stroke: none; }
 .tabs button span { display: block; }
-.tabs button.active { color: var(--blue-ink); font-weight: 650; background: var(--blue-soft); }
+.tabs button.active { color: var(--blue-ink); font-weight: 700; background: var(--blue-soft); }
 
 @media (min-width: 48rem) {
-  body { padding-bottom: 6.5rem; }
-  .screen { padding-top: 2.25rem; }
-  .tabs { left: 50%; right: auto; bottom: 1rem; width: min(35rem, calc(100% - 2rem)); transform: translateX(-50%); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 12px 36px rgba(27, 54, 68, .12); }
+  .topbar { padding: .8rem 2rem; }
+  .screen { padding: 1.5rem 2rem 2rem; }
+  .tabs { position: static; background: none; backdrop-filter: none; border: 0; padding: 0; gap: .35rem; }
+  .tabs button { flex: none; padding: 0 1rem; font-size: .9375rem; color: var(--ink-2); }
+  .tabs button svg { display: none; }
+  [data-screen="caminata"] .walk-actions { bottom: 1.25rem; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

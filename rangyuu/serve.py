@@ -14,9 +14,12 @@ from .site import Site
 from .webapp import serve
 
 FIXTURE = Path(__file__).resolve().parent.parent / "fixtures" / "home" / "calibration_points.json"
-ROUTE = [(2, 0), (2, 1), (2, 2), (2, 3)]
-FLOOR = [(x, y) for x in range(1, 5) for y in range(0, 5)]
-CELL_SIZE = 0.3
+# A small demo floor on purpose (chosen 2026-10-22): six cells of 0.6 m read at a glance, where
+# the earlier 4 x 5 grid of 0.3 m cells was too much for the person looking at the screen. The
+# route crosses the top row and turns down into the corner, as in the approved design.
+ROUTE = [(1, 1), (2, 1), (3, 1), (3, 0)]
+FLOOR = [(x, y) for x in range(1, 4) for y in range(0, 2)]
+CELL_SIZE = 0.6
 # Measured 2026-09-15 against tile joints that were not part of the fit: 0.9 cm over 61 cm.
 MEASURED_ERROR_CM = 0.9
 MAX_AGE = 20.0
@@ -43,10 +46,11 @@ def build_site() -> Site:
     site = Site(runtime, calibration=calibration,
                 measured_error_cm=MEASURED_ERROR_CM if calibration else None)
     site.set_route(ROUTE)
+    site.simulated_feed = True
     site.set_zones([
-        {"name": "entrada", "cells": [[1, 0], [2, 0], [3, 0]]},
-        {"name": "pasillo", "cells": [[2, 1], [2, 2], [2, 3]]},
-        {"name": "puerta", "cells": [[2, 4], [3, 4]], "risky": True},
+        {"name": "entrada", "cells": [[1, 1]]},
+        {"name": "pasillo", "cells": [[2, 1], [3, 1]]},
+        {"name": "puerta", "cells": [[3, 0]], "risky": True},
     ])
     seeded = time.time()
     site.runtime.mark_free(FLOOR, now=seeded)

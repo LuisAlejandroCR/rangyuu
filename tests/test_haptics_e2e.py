@@ -20,7 +20,7 @@ navigator.vibrate = (pattern) => { window.__vibrations.push(pattern); return tru
 window.__clips = [];
 window.Audio = function (src) {
   this.src = src;
-  this.play = () => { window.__clips.push(src); return Promise.resolve(); };
+  this.play = () => { window.__clips.push(this.cueUrl || src); return Promise.resolve(); };
   this.pause = () => {};
 };
 """
@@ -128,7 +128,7 @@ def test_the_sources_screen_declares_which_channels_exist(page):
     page.click(".tabs button[data-goto='sistema']")
     page.wait_for_timeout(800)
     panel = page.inner_text("#haptics")
-    assert "vibración" in panel and "tono" in panel and "voz" in panel
+    assert "vibración" in panel and "tono" in panel and "voz grabada (ElevenLabs)" in panel
 
 
 def test_the_test_button_repeats_the_current_state_on_demand(page):
@@ -138,3 +138,94 @@ def test_the_test_button_repeats_the_current_state_on_demand(page):
     page.click("#haptics-toggle")
     page.wait_for_function("n => window.__vibrations.length > n", arg=before, timeout=8000)
     assert len(vibrations(page)) == before + 1
+
+
+# --- toda voz que suena es una grabación de ElevenLabs, en los tres idiomas grabados ---------
+
+VOICES = ("lumina", "carlos")
+LANGS = ("en", "es", "pt")
+CUES = ("proceed", "caution", "hold", "unknown", "linkLost", "start", "stop")
+
+
+def fresh_page(page, app, locale, script=STUB):
+    fresh = page.context.browser.new_page(viewport={"width": 390, "height": 844}, locale=locale)
+    fresh.add_init_script(script)
+    fresh.goto(app[1], wait_until="networkidle")
+    fresh.click(".tabs button[data-goto='ahora']")
+    return fresh
+
+
+@pytest.mark.parametrize("locale, lang", [("en-US", "en"), ("es-ES", "es"), ("pt-BR", "pt")])
+def test_each_recorded_language_plays_its_own_elevenlabs_clip(app, page, locale, lang):
+    """Portugués no tiene pantalla propia, pero sí voces grabadas: un navegador en portugués las oye."""
+    fresh = fresh_page(page, app, locale)
+    try:
+        fresh.wait_for_function("window.__clips.length > 0", timeout=8000)
+        assert all(f"/voices/lumina/{lang}/" in c for c in fresh.evaluate("window.__clips"))
+    finally:
+        fresh.close()
+
+
+def test_a_chosen_screen_language_takes_the_voice_with_it(app, page):
+    fresh = fresh_page(page, app, "pt-BR")
+    try:
+        fresh.click(".tabs button[data-goto='sistema']")
+        fresh.select_option("#language", "es")
+        fresh.click("#haptics-toggle")
+        fresh.wait_for_function("window.__clips.at(-1)?.includes('/voices/lumina/es/')", timeout=8000)
+    finally:
+        fresh.evaluate("() => localStorage.clear()")
+        fresh.close()
+
+
+def test_a_clip_that_fails_never_falls_back_to_a_synthetic_voice(app, page):
+    """Si una grabación no suena, no habla el sintetizador del navegador en su lugar."""
+    failing = STUB.replace("return Promise.resolve();", "return Promise.reject(new Error('blocked'));") + """
+window.__spoken = 0;
+if (window.speechSynthesis) window.speechSynthesis.speak = () => { window.__spoken++; };
+"""
+    fresh = fresh_page(page, app, "es-ES", failing)
+    try:
+        fresh.wait_for_function("window.__clips.length > 0", timeout=8000)
+        fresh.wait_for_timeout(500)
+        assert fresh.evaluate("window.__spoken") == 0
+    finally:
+        fresh.close()
+
+
+def test_every_recorded_clip_is_served_to_the_web_app(app):
+    import urllib.request
+    for voice in VOICES:
+        for lang in LANGS:
+            for cue in CUES:
+                url = f"{app[1]}/voices/{voice}/{lang}/{cue}.mp3"
+                with urllib.request.urlopen(url, timeout=5) as response:
+                    assert response.status == 200
+                    assert response.headers["Content-Type"] == "audio/mpeg"
+                    assert len(response.read()) > 1000
+
+
+def test_the_link_lost_clip_is_loaded_before_the_link_is_lost(app, page):
+    """Con el servidor caído el clip ya no se puede pedir: tiene que estar en memoria antes, y lo
+    que suena al perder el enlace es ese mismo elemento, sin crear uno nuevo."""
+    real = page.context.browser.new_page(viewport={"width": 390, "height": 844}, locale="es-ES")
+    asked = []
+    real.on("request", lambda r: asked.append(r.url) if "/voices/" in r.url else None)
+    try:
+        real.goto(app[1], wait_until="networkidle")
+        real.wait_for_timeout(500)
+        assert any(u.endswith("/voices/lumina/es/linkLost.mp3") for u in asked)    # al arrancar
+    finally:
+        real.close()
+    counting = STUB.replace("this.src = src;", "this.src = src; (window.__made = window.__made || []).push(src);")
+    fresh = page.context.browser.new_page(viewport={"width": 390, "height": 844}, locale="es-ES")
+    try:
+        fresh.add_init_script(counting)
+        fresh.goto(app[1], wait_until="networkidle")
+        fresh.click(".tabs button[data-goto='ahora']")
+        fresh.evaluate("() => { window.fetch = () => Promise.reject(new Error('down')); return true; }")
+        fresh.wait_for_function("window.__clips.at(-1)?.endsWith('/es/linkLost.mp3')", timeout=8000)
+        made = fresh.evaluate("window.__made.filter(s => s.endsWith('linkLost.mp3')).length")
+        assert made == 1                                                            # el precargado
+    finally:
+        fresh.close()

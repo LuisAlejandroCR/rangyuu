@@ -66,6 +66,12 @@ class Site:
         # lands under the ceiling, this site may report what it sees but may not authorise.
         self.requires_measured_calibration = bool(requires_measured_calibration)
         self.clock = clock
+        # True when the floor is fed by a stand-in rather than a camera (serve.py). The screens
+        # say so instead of letting a demo floor pass for a live Ring stream.
+        self.simulated_feed = False
+        # Verified street location of the site, for geographic context only. None until one is
+        # configured and checked: no screen may invent a place, and indoor routes never come from it.
+        self.location = None
         # La misma puerta que arriba, pero para el teléfono: solo una homografía medida contra
         # puntos fuera del ajuste y por debajo del techo de B8 llega hasta aquí. Cualquier otra
         # cosa —plantilla sin llenar, fixture ausente, error por encima del techo— es None, y
@@ -103,7 +109,9 @@ class Site:
                            onboard=self._onboard_state(moment))
         payload = {**screen.as_dict(), "decision": report["decision"],
                    "route": [list(c) for c in route], "at": moment,
-                   "cells": self._cells(moment), "evidence": report.get("evidence", {})}
+                   "cells": self._cells(moment), "evidence": report.get("evidence", {}),
+                   "simulated": self.simulated_feed, "location": self.location,
+                   "confidence": self._path_confidence(route)}
         self._log(payload)
         return payload
 
@@ -123,6 +131,7 @@ class Site:
         known = [c for c in observed if c["state"] != "UNKNOWN"]
         return {
             "at": moment,
+            "simulated": self.simulated_feed,
             "sources": [s.as_dict(moment) for s in self.sources.values()],
             "calibration": self._calibration(),
             "coverage": {"cells_known": len(known), "cells_seen": len(observed)},

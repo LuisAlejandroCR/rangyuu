@@ -20,20 +20,51 @@
   <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6"/></symbol>
 </svg>
 
+<!-- Cabecera común: marca, destinos e idioma. En el teléfono los destinos bajan a una barra fija
+     (styles.css); en escritorio quedan aquí, como en el diseño de Lovable. -->
+<header class="topbar">
+  <span class="brand"><span class="brand-mark" aria-hidden="true">R</span>Rangyuu</span>
+  <nav class="tabs" id="tabs">
+    <button data-goto="ahora" class="active"><svg><use href="#icon-now"></use></svg><span data-i18n="nav.now">Ahora</span></button>
+    <button data-goto="caminata"><svg><use href="#icon-walk"></use></svg><span data-i18n="nav.onboard">Caminata</span></button>
+    <button data-goto="sistema"><svg><use href="#icon-settings"></use></svg><span data-i18n="nav.system">Sistema</span></button>
+  </nav>
+  <div class="lang-switch" id="lang-switch" role="group" data-i18n-aria="system.language" aria-label="Idioma"></div>
+</header>
+<!-- El aviso de suelo simulado vale para toda la app, no solo para Ahora: solo aparece si el
+     servidor lo declara (`simulated`). -->
+<p class="feed-note" id="feed-note" hidden data-i18n="now.simulated">Sitio de demostración: suelo simulado, no es un stream Ring en vivo</p>
+
 <main id="screens">
 
   <!-- 1 · Ahora / Ruta segura -->
   <section class="screen" data-screen="ahora">
-    <header class="bar"><span class="brand">rangyuu</span><div><h1 data-i18n="nav.now">Ahora</h1><span class="stamp" id="ahora-stamp">—</span></div></header>
+    <h1 class="sr-only" data-i18n="nav.now">Ahora</h1>
+    <!-- Escritorio: decisión y calles a la izquierda, plano a la derecha. Teléfono: decisión,
+         plano y calles, en ese orden: el plano manda sobre el contexto de calles. -->
+    <div class="now-grid">
     <div class="verdict" id="verdict" role="status" aria-live="polite">
-      <span class="eyebrow" data-i18n="now.eyebrow">Ruta actual</span>
-      <span class="verdict-state" id="verdict-state" data-i18n="state.SIN CERTEZA">SIN CERTEZA</span>
-      <span class="verdict-reason" id="verdict-reason" data-i18n="now.waiting">esperando al sitio</span>
-      <span class="verdict-detail" id="verdict-detail"></span>
-      <span class="verdict-gate" id="verdict-gate" data-i18n="gate.no">no autoriza el paso</span>
+      <span class="eyebrow" data-i18n="now.eyebrow">Decisión</span>
+      <div class="verdict-head">
+        <span class="verdict-icon" aria-hidden="true"></span>
+        <span class="verdict-state" id="verdict-state" data-i18n="state.SIN CERTEZA">SIN CERTEZA</span>
+      </div>
+      <p class="verdict-say" id="verdict-say"></p>
+      <div class="verdict-chips">
+        <span class="verdict-gate" id="verdict-gate" data-i18n="gate.no">no autoriza el paso</span>
+        <span class="verdict-confidence" id="verdict-confidence" hidden></span>
+      </div>
+      <div class="verdict-why">
+        <span class="why-label" data-i18n="now.why">Por qué</span>
+        <span class="verdict-reason" id="verdict-reason" data-i18n="now.waiting">esperando al sitio</span>
+        <span class="verdict-detail" id="verdict-detail"></span>
+        <span class="verdict-foot"><span id="verdict-contract"></span> <span class="stamp" id="ahora-stamp">—</span></span>
+      </div>
     </div>
-    <div class="map-card">
-      <div class="section-heading"><span data-i18n="now.map">Plano del espacio</span><button class="text-action" id="evidence-toggle" aria-expanded="false" data-i18n="now.evidence">Evidencia</button></div>
+    <div class="map-card" id="map-card">
+      <div class="section-heading"><h2 data-i18n="now.map">Plano del espacio</h2>
+        <span class="route-pill" id="route-pill" data-i18n="route.pill">Ruta no autorizada</span>
+        <button class="text-action" id="evidence-toggle" aria-expanded="false" data-i18n="now.evidence">Evidencia</button></div>
       <ul class="zone-chips" id="zone-chips"></ul>
       <svg class="map" id="map-now" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"
            role="img" data-i18n-aria="now.mapAria" aria-label="Mapa espacial con la trayectoria propuesta"></svg>
@@ -42,7 +73,9 @@
         <li><i class="swatch occupied"></i><span data-i18n="legend.occupied">ocupado</span></li>
         <li><i class="swatch unknown"></i><span data-i18n="legend.unknown">sin datos</span></li>
         <li><i class="swatch route"></i><span data-i18n="legend.route">ruta</span></li>
+        <li><i class="swatch route-no"></i><span data-i18n="legend.routeNo">ruta no autorizada</span></li>
       </ul>
+      <p class="route-status" id="route-status" role="note"></p>
       <div class="cell-detail" id="cell-detail" hidden></div>
       <details class="compact-details">
         <summary><span data-i18n="now.zones">Zonas del sitio</span></summary>
@@ -53,11 +86,36 @@
         <ol class="decisions" id="decisions"></ol>
       </div>
     </div>
+    <!-- Contexto de calles: tarjeta secundaria. Nada se carga hasta que se elige un lugar, y de aquí
+         nunca sale una ruta, una celda ni un estado. -->
+    <section class="geo-card" id="geo-card" aria-labelledby="geo-mini-label"
+             data-tiles="https://tile.openstreetmap.org/{z}/{x}/{y}.png">
+      <div class="geo-card-head">
+        <p class="geo-mini-label" id="geo-mini-label" data-i18n="geo.miniEmpty">Mapa de calles · sin cargar</p>
+        <button class="text-action geo-expand" id="geo-expand" aria-haspopup="dialog" aria-controls="geo-dialog"
+                data-i18n-aria="geo.expand" aria-label="Ampliar mapa de calles">
+          <span data-i18n="geo.expandShort">Ampliar mapa</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>
+        </button>
+      </div>
+      <div class="geo-mini-map">
+        <div class="geo-mini-tiles" id="geo-mini-map" aria-hidden="true"></div>
+        <p class="geo-empty" id="geo-empty" data-i18n="geo.empty">Elegí un lugar para ver calles. No se pide ubicación hasta que lo pidas.</p>
+      </div>
+      <div class="geo-card-foot">
+        <button class="pill-button" id="geo-device"><span aria-hidden="true">◎</span> <span data-i18n="geo.showDevice">Mostrar mi ubicación</span></button>
+        <button class="text-action" id="geo-demo" data-i18n="geo.showDemo">Ubicación de demo</button>
+        <p class="geo-attribution geo-mini-attribution" id="geo-mini-attribution">© <a
+           href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> <span data-i18n="geo.contributors">contributors</span></p>
+      </div>
+      <p class="geo-status" id="geo-status" role="status" hidden></p>
+    </section>
+    </div>
   </section>
 
   <!-- 2 · Modo caminata -->
   <section class="screen" data-screen="caminata" hidden>
-    <header class="bar"><span class="brand">rangyuu</span><div><h1 data-i18n="nav.onboard">Caminata</h1><span class="stamp" id="walk-stamp" data-i18n="walk.idle">detenido</span></div></header>
+    <header class="bar"><div><h1 data-i18n="nav.onboard">Caminata</h1><span class="stamp" id="walk-stamp" data-i18n="walk.idle">detenido</span></div></header>
     <div class="walk" id="walk" role="status" aria-live="polite">
       <span class="eyebrow" data-i18n="walk.eyebrow">Frente a vos</span>
       <div class="walk-state" id="walk-state" data-i18n="state.SIN CERTEZA">SIN CERTEZA</div>
@@ -75,7 +133,7 @@
 
   <!-- 3 · Sistema: fuentes y configuración, fuera del uso diario -->
   <section class="screen" data-screen="sistema" hidden>
-    <header class="bar"><span class="brand">rangyuu</span><div><h1 data-i18n="nav.system">Sistema</h1><span class="stamp" id="fuentes-stamp">—</span></div></header>
+    <header class="bar"><div><h1 data-i18n="nav.system">Sistema</h1><span class="stamp" id="fuentes-stamp">—</span></div></header>
     <p class="group-title" data-i18n="system.sources">Fuentes de observación</p>
     <ul class="sources" id="sources"></ul>
     <div class="panel" id="calibration"></div>
@@ -105,11 +163,23 @@
 
 </main>
 
-<nav class="tabs" id="tabs">
-  <button data-goto="ahora" class="active"><svg><use href="#icon-now"></use></svg><span data-i18n="nav.now">Ahora</span></button>
-  <button data-goto="caminata"><svg><use href="#icon-walk"></use></svg><span data-i18n="nav.onboard">Caminata</span></button>
-  <button data-goto="sistema"><svg><use href="#icon-settings"></use></svg><span data-i18n="nav.system">Sistema</span></button>
-</nav>
+<!-- Mapa de calles ampliado. Es un diálogo sobre Ahora: el plano, la ruta y la decisión siguen
+     detrás, intactos, y se vuelve con Cerrar o Esc. Nunca de aquí sale una ruta interior. -->
+<dialog class="geo-dialog" id="geo-dialog" aria-labelledby="geo-title">
+  <div class="geo-dialog-head">
+    <h2 id="geo-title" data-i18n="geo.title">Alrededores</h2>
+    <button class="geo-close" id="geo-close" data-i18n-aria="geo.close" aria-label="Cerrar mapa de calles">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <p class="geo-note" id="geo-note" hidden data-i18n="now.noLocation">Sin ubicación verificada del sitio: Rangyuu no tiene dirección para este sitio.</p>
+  <p class="geo-note" id="geo-dialog-empty" data-i18n="geo.dialogEmpty">Todavía no elegiste un lugar: usá "Mostrar mi ubicación" o la ubicación de demo en la tarjeta.</p>
+  <p class="geo-source" id="geo-source"></p>
+  <div class="geo-map" id="geo-map" hidden></div>
+  <p class="geo-attribution" id="geo-attribution" hidden>© <a href="https://www.openstreetmap.org/copyright"
+     target="_blank" rel="noopener">OpenStreetMap</a> <span data-i18n="geo.contributors">contributors</span></p>
+</dialog>
+
 
 <script type="module" src="app.js"></script>
 </body>

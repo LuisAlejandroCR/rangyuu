@@ -24,7 +24,7 @@ const UI = {
     "state.PARA": "STOP",
     "state.SIN CERTEZA": "UNCERTAIN",
 
-    "now.eyebrow": "Current route",
+    "now.eyebrow": "Decision",
     "now.waiting": "waiting for the site",
     "now.map": "Site plan",
     "now.mapAria": "Site map with the proposed route",
@@ -39,6 +39,43 @@ const UI = {
     "now.risk": "risk",
     "now.noDevice": "no device",
 
+    "now.simulated": "Demo site — simulated floor feed, not a live Ring stream",
+    "now.noLocation": "No verified site location: Rangyuu has no street address for this site.",
+    "geo.title": "Surroundings",
+    "geo.showDevice": "Show my location",
+    "geo.showDemo": "Demo location",
+    "geo.asking": "Asking the browser for this device's location…",
+    "geo.denied": "Location permission was denied. The site plan above is unchanged.",
+    "geo.failed": "This device's location could not be read. The site plan above is unchanged.",
+    "geo.unavailable": "This browser cannot share a location. The site plan above is unchanged.",
+    "geo.sourceDevice": "This device's approximate location (about 100 m), from OpenStreetMap. Street context only: it is not the Rangyuu site and is not stored.",
+    "geo.sourceDemo": "Public demo location (Plaza de Bolívar, Bogotá), from OpenStreetMap. Street context only: not the Rangyuu site.",
+    "geo.contributors": "contributors",
+    "geo.expand": "Expand street map",
+    "geo.close": "Close street map",
+    "geo.miniEmpty": "Street map · not loaded",
+    "geo.miniDevice": "Your device · approx., not the site",
+    "geo.miniDemo": "Public demo location · not the site",
+    "now.contract": (word) => `Decision: ${word}`,
+    "route.yes": "Route authorized",
+    "route.no": "Route not authorized",
+    "route.lost": "Last known map — no link, not current",
+    "route.age": (s) => `oldest evidence on the route ${s} s`,
+    "source.ring": "Ring camera",
+    "source.iphone": "on-board camera",
+    "now.why": "Why",
+    "now.updated": (time) => `Updated ${time}`,
+    "now.confidence": (n) => `Route confidence ${n}%`,
+    "verdict.AVANZA": "The route is clear to proceed.",
+    "verdict.CUIDADO": "Clear with a thin margin. Proceed carefully.",
+    "verdict.PARA": "The route is blocked. Hold position.",
+    "verdict.SIN CERTEZA": "Not enough evidence to decide. Do not proceed.",
+    "route.pill": "Route not authorized",
+    "legend.routeNo": "route not authorized",
+    "geo.expandShort": "Expand map",
+    "geo.empty": "Pick a place to see streets. No location is requested until you ask.",
+    "geo.dialogEmpty": "No place chosen yet: use \"Show my location\" or the demo location in the card.",
+    "system.simulatedFeed": "Simulated feed",
     "gate.yes": "clear to proceed",
     "gate.no": "not clear to proceed",
 
@@ -99,12 +136,12 @@ const UI = {
     "system.haptics": "Alerts without looking at the screen",
     "system.vibrate": "vibration",
     "system.tone": "tone",
-    "system.speech": "speech",
+    "system.voice": "recorded voice (ElevenLabs)",
     "system.available": "available",
     "system.unavailable": "unavailable",
     "system.alerts": "alerts",
     "system.test": "Test",
-    "system.noVibration": "this browser exposes no vibration: the alert is tone and speech",
+    "system.noVibration": "this browser exposes no vibration: the alert is tone and recorded voice",
 
     "setup.title": "Configure the space",
     "setup.hint": "Mark four points on the floor and type their real measurements. The error is " +
@@ -126,10 +163,6 @@ const UI = {
     "setup.gridWarning": "changing the grid invalidates what was observed",
     "setup.gridFailed": "Could not change the grid",
 
-    "say.AVANZA": "go",
-    "say.CUIDADO": "caution",
-    "say.PARA": "stop",
-    "say.SIN CERTEZA": "uncertain",
   },
 
   es: {
@@ -142,7 +175,7 @@ const UI = {
     "state.PARA": "PARA",
     "state.SIN CERTEZA": "SIN CERTEZA",
 
-    "now.eyebrow": "Ruta actual",
+    "now.eyebrow": "Decisión",
     "now.waiting": "esperando al sitio",
     "now.map": "Plano del espacio",
     "now.mapAria": "Mapa espacial con la trayectoria propuesta",
@@ -157,6 +190,43 @@ const UI = {
     "now.risk": "riesgo",
     "now.noDevice": "sin dispositivo",
 
+    "now.simulated": "Sitio de demostración: suelo simulado, no es un stream Ring en vivo",
+    "now.noLocation": "Sin ubicación verificada del sitio: Rangyuu no tiene dirección para este sitio.",
+    "geo.title": "Alrededores",
+    "geo.showDevice": "Mostrar mi ubicación",
+    "geo.showDemo": "Ubicación de demo",
+    "geo.asking": "Pidiendo al navegador la ubicación de este dispositivo…",
+    "geo.denied": "Se negó el permiso de ubicación. El plano de arriba no cambia.",
+    "geo.failed": "No se pudo leer la ubicación de este dispositivo. El plano de arriba no cambia.",
+    "geo.unavailable": "Este navegador no puede compartir ubicación. El plano de arriba no cambia.",
+    "geo.sourceDevice": "Ubicación aproximada de este dispositivo (unos 100 m), sobre OpenStreetMap. Solo contexto de calles: no es el sitio Rangyuu y no se guarda.",
+    "geo.sourceDemo": "Ubicación pública de demostración (Plaza de Bolívar, Bogotá), sobre OpenStreetMap. Solo contexto de calles: no es el sitio Rangyuu.",
+    "geo.contributors": "colaboradores",
+    "geo.expand": "Ampliar mapa de calles",
+    "geo.close": "Cerrar mapa de calles",
+    "geo.miniEmpty": "Mapa de calles · sin cargar",
+    "geo.miniDevice": "Tu dispositivo · aprox., no el sitio",
+    "geo.miniDemo": "Ubicación pública de demo · no es el sitio",
+    "now.contract": (word) => `Decisión: ${word}`,
+    "route.yes": "Ruta autorizada",
+    "route.no": "Ruta no autorizada",
+    "route.lost": "Último mapa conocido: sin enlace, no es el presente",
+    "route.age": (s) => `evidencia más vieja de la ruta ${s} s`,
+    "source.ring": "cámara Ring",
+    "source.iphone": "cámara a bordo",
+    "now.why": "Por qué",
+    "now.updated": (time) => `Actualizado ${time}`,
+    "now.confidence": (n) => `Confianza de la ruta ${n}%`,
+    "verdict.AVANZA": "La ruta está libre para avanzar.",
+    "verdict.CUIDADO": "Libre con poco margen. Avanzá con cuidado.",
+    "verdict.PARA": "La ruta está bloqueada. Quedate en el lugar.",
+    "verdict.SIN CERTEZA": "No hay evidencia suficiente para decidir. No avances.",
+    "route.pill": "Ruta no autorizada",
+    "legend.routeNo": "ruta no autorizada",
+    "geo.expandShort": "Ampliar mapa",
+    "geo.empty": "Elegí un lugar para ver calles. No se pide ubicación hasta que lo pidas.",
+    "geo.dialogEmpty": "Todavía no elegiste un lugar: usá \"Mostrar mi ubicación\" o la ubicación de demo en la tarjeta.",
+    "system.simulatedFeed": "Feed simulado",
     "gate.yes": "autoriza el paso",
     "gate.no": "no autoriza el paso",
 
@@ -217,12 +287,12 @@ const UI = {
     "system.haptics": "Aviso sin mirar la pantalla",
     "system.vibrate": "vibración",
     "system.tone": "tono",
-    "system.speech": "voz",
+    "system.voice": "voz grabada (ElevenLabs)",
     "system.available": "disponible",
     "system.unavailable": "no disponible",
     "system.alerts": "avisos",
     "system.test": "Probar",
-    "system.noVibration": "este navegador no expone vibración: el aviso es tono y voz",
+    "system.noVibration": "este navegador no expone vibración: el aviso es tono y voz grabada",
 
     "setup.title": "Configurar espacio",
     "setup.hint": "Marcá cuatro puntos del suelo y escribí sus medidas reales. El error se " +
@@ -244,10 +314,6 @@ const UI = {
     "setup.gridWarning": "cambiar la rejilla invalida lo observado",
     "setup.gridFailed": "No se pudo cambiar la rejilla",
 
-    "say.AVANZA": "avanza",
-    "say.CUIDADO": "cuidado",
-    "say.PARA": "para",
-    "say.SIN CERTEZA": "sin certeza",
   },
 };
 
@@ -355,6 +421,20 @@ function browserLanguage() {
 }
 
 export function language_() { return language; }
+
+// Las voces grabadas existen en más idiomas que la interfaz: hay portugués sin pantalla en
+// portugués. Con un idioma elegido en Sistema, la voz lo sigue; si no, sigue al navegador entre
+// los idiomas grabados, y si ninguno coincide, el de la pantalla.
+const VOICES = ["en", "es", "pt"];
+export function voiceLanguage() {
+  if (storedLanguage()) return language;
+  const tags = (typeof navigator === "undefined" ? [] : navigator.languages) || [navigator.language];
+  for (const tag of tags || []) {
+    const base = String(tag).toLowerCase().split("-")[0];
+    if (VOICES.includes(base)) return base;
+  }
+  return VOICES.includes(language) ? language : FALLBACK;
+}
 export function override() { return storedLanguage(); }
 
 /** Fija el idioma. `null` vuelve a seguir al navegador. Sincroniza `<html lang>`. */

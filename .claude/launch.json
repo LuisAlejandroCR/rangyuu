@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "rangyuu.serve", "8099"],
       "port": 8099
+    },
+    {
+      "name": "rangyuu-8080",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "rangyuu.serve"],
+      "port": 8080
     }
   ]
 }
